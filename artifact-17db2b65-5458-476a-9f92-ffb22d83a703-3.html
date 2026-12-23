@@ -1,0 +1,937 @@
+
+                        <!DOCTYPE html>
+                        <html lang="en">
+                        <head>
+                            <meta charset="UTF-8">
+                            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+							<style>
+								body {
+									background-color: white; /* Ensure the iframe has a white background */
+								}
+
+								
+							</style>
+                        </head>
+                        <body>
+                            <!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>索瑪立方體Soma Cube</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; margin: 0; overflow: hidden; }
+  body { display: flex; flex-direction: column; font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif; background: #f0f3f9; color: #222; -webkit-user-select: none; user-select: none; }
+  header { flex: 0 0 auto; padding: 10px 16px; background: #2d3a5a; color: #fff; }
+  header h1 { margin: 0; font-size: 20px; }
+
+  .wrap { flex: 1 1 auto; min-height: 0; display: flex; gap: 12px; padding: 12px; align-items: stretch; }
+  #stage { position: relative; flex: 1 1 auto; min-width: 0; min-height: 0; background: #fff; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.12); overflow: hidden; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+  canvas.grabbing { cursor: grabbing; }
+  .tip { position: absolute; left: 10px; bottom: 10px; font-size: 13px; color: #556; background: rgba(255,255,255,.88); padding: 4px 8px; border-radius: 6px; pointer-events: none; }
+  #banner { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); background: rgba(30,142,62,.95); color: #fff; padding: 10px 18px; border-radius: 10px; font-size: 18px; display: none; pointer-events: none; white-space: nowrap; }
+
+  aside { flex: 0 0 340px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 12px; padding-right: 4px; }
+  .card { background: #fff; border-radius: 12px; padding: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.08); flex: 0 0 auto; }
+  .card h2 { font-size: 16px; margin: 0 0 8px; }
+  button, select { font-size: 14px; padding: 6px 10px; border: none; border-radius: 8px; background: #3b6fd8; color: #fff; cursor: pointer; margin: 2px; }
+  select { background: #fff; color: #222; border: 1px solid #9aa6c2; width: 100%; }
+  button:hover { filter: brightness(1.1); }
+  button:active { transform: scale(.97); }
+  button.secondary { background: #6b7385; }
+  button.hint { background: #e0a100; color: #222; font-weight: bold; }
+  .btns { display: flex; flex-wrap: wrap; gap: 4px; }
+  .btns > button { flex: 1 1 auto; }
+  .piece-list button { display: flex; align-items: center; gap: 8px; width: 100%; margin: 3px 0; background: #eef2fb; color: #222; text-align: left; }
+  .piece-list button.sel { outline: 2px solid #e0a100; background: #fff6dd; }
+  .swatch { width: 16px; height: 16px; border-radius: 4px; flex: 0 0 16px; border: 1px solid rgba(0,0,0,.2); }
+  #status { font-size: 15px; font-weight: bold; }
+  #selInfo, #targetInfo, #solInfo, #hintInfo { font-size: 14px; margin-top: 4px; line-height: 1.6; }
+  #hintInfo { color: #8a5a00; }
+  #msg { font-size: 13px; color: #b35c00; min-height: 18px; margin-top: 4px; }
+  ul { padding-left: 18px; margin: 6px 0; font-size: 14px; line-height: 1.7; }
+
+  @media (pointer: coarse) {
+    button, select { min-height: 44px; font-size: 16px; padding: 8px 12px; }
+    .piece-list button { min-height: 48px; }
+    .tip { font-size: 14px; }
+  }
+  @media (max-width: 760px) {
+    .wrap { flex-direction: column; }
+    #stage { flex: 0 0 52vh; width: 100%; }
+    aside { flex: 1 1 auto; width: 100%; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>索瑪立方體Soma Cube</h1>
+</header>
+
+<div class="wrap">
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <div id="banner">🎉 恭喜完成！所有目標格都已拼好！</div>
+    <div class="tip">單指：拖曳零件或轉視角｜雙指：縮放與旋轉視角｜雙擊零件：轉 90°</div>
+  </div>
+
+  <aside>
+    <div class="card">
+      <h2>目前狀態</h2>
+      <div id="status"></div>
+      <div id="selInfo">（未選取零件）</div>
+      <div id="msg"></div>
+    </div>
+
+    <div class="card">
+      <h2>目標形狀</h2>
+      <select id="targetSel">
+        <option value="cube">3 × 3 × 3 正立方體</option>
+        <option value="random">隨機挑戰形狀</option>
+      </select>
+      <div class="btns" style="margin-top:6px;">
+        <button id="btnNewShape" class="secondary">🎲 產生新隨機形狀</button>
+      </div>
+      <div id="targetInfo"></div>
+    </div>
+
+    <div class="card">
+      <h2>零件（點選以選取）</h2>
+      <div id="pieceList" class="piece-list"></div>
+    </div>
+
+    <div class="card">
+      <h2>零件操作（需先選取）</h2>
+      <div class="btns">
+        <button data-act="rot-x">繞 X 軸轉 90°</button>
+        <button data-act="rot-y">繞 Y 軸轉 90°</button>
+        <button data-act="rot-z">繞 Z 軸轉 90°</button>
+        <button data-act="up">上移一層</button>
+        <button data-act="down">下移一層</button>
+      </div>
+      <div class="btns">
+        <button id="btnMode" class="secondary">拖曳模式：平面（左右前後）</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>卡關提示</h2>
+      <div class="btns">
+        <button id="btnHint" class="hint">💡 提示一塊的正確位置</button>
+        <button id="btnClearHint" class="secondary">清除提示</button>
+      </div>
+      <div id="hintInfo"></div>
+    </div>
+
+    <div class="card">
+      <h2>解法（不重複，已扣除整體旋轉）</h2>
+      <div id="solInfo"></div>
+      <div class="btns" style="margin-top:6px;">
+        <button id="btnPrevSol">◀ 上一種</button>
+        <button id="btnNextSol">下一種 ▶</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>視角</h2>
+      <div class="btns">
+        <button data-view="left">← 左轉 90°</button>
+        <button data-view="right">右轉 90° →</button>
+        <button data-view="tiltUp">俯視更多</button>
+        <button data-view="tiltDown">平視更多</button>
+        <button data-view="zoomIn">放大 ＋</button>
+        <button data-view="zoomOut">縮小 －</button>
+        <button data-view="iso">回到等角視角</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>其他功能</h2>
+      <div class="btns">
+        <button id="btnReset" class="secondary">重置零件</button>
+        <button id="btnGuide" class="secondary">隱藏目標框</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>平板操作說明</h2>
+      <ul>
+        <li><b>單指拖曳零件</b>：在桌面上移動，自動對齊格子</li>
+        <li><b>單指拖曳空白處</b>：旋轉視角</li>
+        <li><b>雙指張合</b>：縮放；<b>雙指旋轉或上下滑</b>：轉動視角與俯仰</li>
+        <li><b>雙擊零件</b>：繞 Y 軸轉 90°</li>
+        <li><b>點空白處</b>：取消選取</li>
+        <li><b>提示</b>：隨機標出一塊零件的正確位置（淡色虛線），該零件放對後提示會自動消失</li>
+        <li>電腦版：Shift 拖曳可上下移動；鍵盤 R/X/Z 轉零件、Q/E 下移上移、Tab 切換零件</li>
+        <li>零件不能重疊；若旋轉或移動會碰撞，會自動取消</li>
+      </ul>
+    </div>
+  </aside>
+</div>
+
+<script>
+/* ============ 基本設定 ============ */
+const S = 10, HMAX = 6;
+const GUIDE = [3, 0, 3];
+const PIECES = [
+  { key:'V', name:'V 型（3 格，直角三角）', color:'#e4572e', local:[[0,0,0],[1,0,0],[0,1,0]], init:[0,0,0] },
+  { key:'L', name:'L 型（4 格）',           color:'#f3a712', local:[[0,0,0],[1,0,0],[2,0,0],[0,1,0]], init:[3,0,0] },
+  { key:'T', name:'T 型（4 格）',           color:'#29b6a4', local:[[0,0,0],[1,0,0],[2,0,0],[1,1,0]], init:[6,0,0] },
+  { key:'Z', name:'Z 型（4 格，S 形）',      color:'#5b8def', local:[[0,0,0],[1,0,0],[1,1,0],[2,1,0]], init:[0,0,7] },
+  { key:'P', name:'P 型（4 格，三叉）',      color:'#a86bd6', local:[[0,0,0],[1,0,0],[0,1,0],[0,0,1]], init:[3,0,7] },
+  { key:'A', name:'A 型（4 格，扭轉）',      color:'#e8577b', local:[[0,0,0],[1,0,0],[1,1,0],[1,1,1]], init:[6,0,7] },
+  { key:'B', name:'B 型（4 格，扭轉，A 的鏡像）', color:'#7bc043', local:[[0,0,1],[1,0,1],[1,1,1],[1,1,0]], init:[8,0,7] },
+];
+
+/* ============ 工具函式 ============ */
+const add = (a,b) => [a[0]+b[0], a[1]+b[1], a[2]+b[2]];
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const minOf = cs => [0,1,2].map(i => Math.min(...cs.map(c => c[i])));
+const maxOf = cs => [0,1,2].map(i => Math.max(...cs.map(c => c[i])));
+const keyOf = v => v.join(',');
+const rand = n => Math.floor(Math.random() * n);
+const angDiff = d => { while (d > Math.PI) d -= 2*Math.PI; while (d < -Math.PI) d += 2*Math.PI; return d; };
+function shuffle(a){ for (let i=a.length-1;i>0;i--){ const j=rand(i+1); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function hexToRgb(h){ const n = parseInt(h.slice(1),16); return [(n>>16)&255, (n>>8)&255, n&255]; }
+function shade(rgb, k){ return 'rgb(' + rgb.map(c => Math.min(255, Math.round(c*k))).join(',') + ')'; }
+const norm = v => { const l = Math.hypot(...v); return v.map(x => x/l); };
+const LIGHT = norm([-0.45, 0.75, 0.55]);
+
+const FACES = [
+  { n:[0,1,0],  c:[[0,1,0],[1,1,0],[1,1,1],[0,1,1]] },
+  { n:[0,-1,0], c:[[0,0,0],[1,0,0],[1,0,1],[0,0,1]] },
+  { n:[1,0,0],  c:[[1,0,0],[1,1,0],[1,1,1],[1,0,1]] },
+  { n:[-1,0,0], c:[[0,0,0],[0,1,0],[0,1,1],[0,0,1]] },
+  { n:[0,0,1],  c:[[0,0,1],[1,0,1],[1,1,1],[0,1,1]] },
+  { n:[0,0,-1], c:[[0,0,0],[1,0,0],[1,1,0],[0,1,0]] },
+];
+
+/* ============ 狀態 ============ */
+const pieces = PIECES.map(d => ({
+  key:d.key, name:d.name, color:d.color, rgb:hexToRgb(d.color),
+  local:d.local.map(c => c.slice()), pos:[0,0,0]
+}));
+const byKey = {};
+pieces.forEach(p => byKey[p.key] = p);
+const initCells = {};
+PIECES.forEach(d => initCells[d.key] = d.local.map(c => add(c, d.init)));
+
+let selectedKey = null;
+let verticalMode = false;
+let showGuide = true;
+let drag = null;
+let hitList = [];
+let yaw = Math.PI/4;
+const ISO_PITCH = Math.atan(1/Math.SQRT2);
+let pitch = ISO_PITCH;
+let zoom = 1;
+const view = { cw:0, ch:0, scale:40 };
+const ptrs = new Map();
+let lastTap = { key:null, t:0 };
+
+let target = [];
+let targetSet = new Set();
+let targetName = '';
+let solutions = [];
+let solCapped = false;
+let solIdx = -1;
+let hint = null;
+
+const canvas = document.getElementById('cv');
+const stage = document.getElementById('stage');
+let dpr = 1, rafId = 0;
+
+/* ============ 格子與碰撞 ============ */
+function worldCells(p){ return p.local.map(c => [c[0]+p.pos[0], c[1]+p.pos[1], c[2]+p.pos[2]]); }
+
+function setCells(p, cells){
+  const mn = minOf(cells);
+  p.pos = mn.slice();
+  p.local = cells.map(c => [c[0]-mn[0], c[1]-mn[1], c[2]-mn[2]]);
+}
+
+function canPlaceCells(key, cells){
+  for (const c of cells){
+    if (c[0]<0 || c[1]<0 || c[2]<0 || c[0]>=S || c[1]>=HMAX || c[2]>=S) return false;
+  }
+  const taken = new Set();
+  for (const p of pieces){
+    if (p.key === key) continue;
+    for (const c of worldCells(p)) taken.add(keyOf(c));
+  }
+  for (const c of cells) if (taken.has(keyOf(c))) return false;
+  return true;
+}
+
+function moveBy(p, d){
+  if (d[0]===0 && d[1]===0 && d[2]===0) return true;
+  const cells = worldCells(p).map(c => add(c, d));
+  if (!canPlaceCells(p.key, cells)) return false;
+  setCells(p, cells);
+  return true;
+}
+
+function rotInt(v, axis){
+  if (axis === 'x') return [v[0], -v[2], v[1]];
+  if (axis === 'y') return [v[2], v[1], -v[0]];
+  return [-v[1], v[0], v[2]];
+}
+
+function rotatePiece(p, axis){
+  const cells = worldCells(p);
+  const mn = minOf(cells), mx = maxOf(cells);
+  const P = [0,1,2].map(i => Math.floor((mn[i]+mx[i])/2));
+  const nc = cells.map(c => {
+    const r = rotInt([c[0]-P[0], c[1]-P[1], c[2]-P[2]], axis);
+    return [r[0]+P[0], r[1]+P[1], r[2]+P[2]];
+  });
+  if (!canPlaceCells(p.key, nc)) return false;
+  setCells(p, nc);
+  return true;
+}
+
+function resetPieces(){
+  pieces.forEach(p => setCells(p, initCells[p.key]));
+  selectedKey = null;
+}
+
+function coveredCount(){
+  const occ = new Set();
+  pieces.forEach(p => worldCells(p).forEach(c => occ.add(keyOf(c))));
+  let n = 0;
+  target.forEach(c => { if (occ.has(keyOf(c))) n++; });
+  return n;
+}
+
+/* ============ 投影 ============ */
+function rotVec(v){
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  const x1 = v[0]*c + v[2]*s;
+  const z1 = -v[0]*s + v[2]*c;
+  const cp = Math.cos(pitch), sp = Math.sin(pitch);
+  const y2 = v[1]*cp - z1*sp;
+  const z2 = v[1]*sp + z1*cp;
+  return [x1, y2, z2];
+}
+const CEN = [S/2, 1, S/2];
+function rot(p){ return rotVec([p[0]-CEN[0], p[1]-CEN[1], p[2]-CEN[2]]); }
+function toScreen(p){
+  const r = rot(p);
+  return [view.cw/2 + view.scale*r[0], view.ch/2 - view.scale*r[1]];
+}
+function axes(){
+  const o = toScreen([0,0,0]);
+  const e = ax => { const q = toScreen(ax); return [q[0]-o[0], q[1]-o[1]]; };
+  return { o, ex:e([1,0,0]), ey:e([0,1,0]), ez:e([0,0,1]) };
+}
+function groundPoint(u, v, Y){
+  const A = axes();
+  const ru = u - A.o[0] - Y*A.ey[0];
+  const rv = v - A.o[1] - Y*A.ey[1];
+  const det = A.ex[0]*A.ez[1] - A.ez[0]*A.ex[1];
+  return [ (ru*A.ez[1] - A.ez[0]*rv)/det, (A.ex[0]*rv - A.ex[1]*ru)/det ];
+}
+
+/* ============ 繪圖 ============ */
+function requestDraw(){
+  if (!rafId) rafId = requestAnimationFrame(() => { rafId = 0; draw(); });
+}
+function line(ctx, a, b){ ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.stroke(); }
+function polyPath(ctx, pts){
+  ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+  for (let i=1;i<pts.length;i++) ctx.lineTo(pts[i][0], pts[i][1]);
+  ctx.closePath();
+}
+
+function drawTargetBox(ctx){
+  if (!target.length) return;
+  const mn = minOf(target);
+  const mx = maxOf(target).map(v => v + 1);
+  const cs = [];
+  for (let m=0;m<8;m++) cs.push([(m&4)?mx[0]:mn[0], (m&2)?mx[1]:mn[1], (m&1)?mx[2]:mn[2]]);
+  ctx.setLineDash([6,4]);
+  ctx.strokeStyle = 'rgba(224,161,0,0.95)';
+  ctx.lineWidth = 1.8;
+  for (let i=0;i<8;i++) for (let j=i+1;j<8;j++){
+    const d = i ^ j;
+    if (d===1 || d===2 || d===4) line(ctx, toScreen(cs[i]), toScreen(cs[j]));
+  }
+  ctx.setLineDash([]);
+}
+
+function draw(){
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,view.cw,view.ch);
+  view.scale = Math.min(view.cw, view.ch) / 19 * zoom;
+
+  ctx.fillStyle = '#fbfcff';
+  ctx.fillRect(0,0,view.cw,view.ch);
+
+  polyPath(ctx, [[0,0,0],[S,0,0],[S,0,S],[0,0,S]].map(toScreen));
+  ctx.fillStyle = '#eef2fa'; ctx.fill();
+  ctx.strokeStyle = '#c9d1e3'; ctx.lineWidth = 1;
+  for (let i=0;i<=S;i++){
+    line(ctx, toScreen([i,0,0]), toScreen([i,0,S]));
+    line(ctx, toScreen([0,0,i]), toScreen([S,0,i]));
+  }
+
+  if (showGuide) drawTargetBox(ctx);
+
+  const cubes = [];
+  for (const p of pieces){
+    for (const c of worldCells(p)) cubes.push({ p, c, d: rot([c[0]+.5, c[1]+.5, c[2]+.5])[2] });
+  }
+  cubes.sort((a,b) => a.d - b.d);
+
+  hitList = [];
+  ctx.lineJoin = 'round';
+  for (const cu of cubes){
+    const sel = cu.p.key === selectedKey;
+    const [x,y,z] = cu.c;
+    for (const face of FACES){
+      const n = rotVec(face.n);
+      if (n[2] <= 1e-9) continue;
+      const b = Math.max(0, n[0]*LIGHT[0] + n[1]*LIGHT[1] + n[2]*LIGHT[2]);
+      const poly = face.c.map(o => toScreen([x+o[0], y+o[1], z+o[2]]));
+      polyPath(ctx, poly);
+      ctx.fillStyle = shade(cu.p.rgb, 0.45 + 0.55*b);
+      ctx.fill();
+      ctx.strokeStyle = sel ? '#ffb300' : 'rgba(30,30,40,0.45)';
+      ctx.lineWidth = sel ? 2.2 : 1;
+      ctx.stroke();
+      hitList.push({ key: cu.p.key, poly });
+    }
+  }
+
+  if (hint){
+    const rgb = byKey[hint.key].rgb;
+    const hc = hint.cells.map(c => ({ c, d: rot([c[0]+.5, c[1]+.5, c[2]+.5])[2] }));
+    hc.sort((a,b) => a.d - b.d);
+    for (const h of hc){
+      const [x,y,z] = h.c;
+      for (const face of FACES){
+        const n = rotVec(face.n);
+        if (n[2] <= 1e-9) continue;
+        const poly = face.c.map(o => toScreen([x+o[0], y+o[1], z+o[2]]));
+        polyPath(ctx, poly);
+        ctx.fillStyle = `rgba(${rgb.join(',')},0.35)`;
+        ctx.fill();
+        ctx.setLineDash([4,3]);
+        ctx.strokeStyle = '#ffb300';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    }
+  }
+}
+
+function inPoly(x, y, poly){
+  let inside = false;
+  for (let i=0, j=poly.length-1; i<poly.length; j=i++){
+    const xi=poly[i][0], yi=poly[i][1], xj=poly[j][0], yj=poly[j][1];
+    if (((yi>y) !== (yj>y)) && (x < (xj-xi)*(y-yi)/(yj-yi) + xi)) inside = !inside;
+  }
+  return inside;
+}
+function pickPiece(u, v){
+  for (let i=hitList.length-1; i>=0; i--){
+    if (inPoly(u, v, hitList[i].poly)) return hitList[i].key;
+  }
+  return null;
+}
+
+function resize(){
+  const r = stage.getBoundingClientRect();
+  view.cw = r.width; view.ch = r.height;
+  dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.round(view.cw * dpr);
+  canvas.height = Math.round(view.ch * dpr);
+  requestDraw();
+}
+window.addEventListener('resize', resize);
+
+/* ============ 指標與觸控互動 ============ */
+function pt(e){ const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+
+function twoPointerState(){
+  const [a,b] = [...ptrs.values()];
+  return {
+    dist: Math.hypot(a[0]-b[0], a[1]-b[1]),
+    mid: [(a[0]+b[0])/2, (a[1]+b[1])/2],
+    ang: Math.atan2(b[1]-a[1], b[0]-a[0])
+  };
+}
+
+canvas.addEventListener('pointerdown', e => {
+  const [u,v] = pt(e);
+  ptrs.set(e.pointerId, [u,v]);
+  canvas.setPointerCapture(e.pointerId);
+
+  if (ptrs.size === 2){
+    drag = { type:'pinch', ...twoPointerState() };
+    canvas.classList.add('grabbing');
+    requestDraw();
+    return;
+  }
+  if (ptrs.size > 2) return;
+
+  const key = pickPiece(u, v);
+  const now = performance.now();
+
+  if (key && lastTap.key === key && now - lastTap.t < 350){
+    lastTap = { key:null, t:0 };
+    selectedKey = key;
+    const ok = rotatePiece(byKey[key], 'y');
+    msg(ok ? '雙擊：已繞 Y 軸旋轉 90°' : '旋轉會碰撞或超出範圍，已取消');
+    drag = null;
+    updateUI(); requestDraw();
+    return;
+  }
+
+  if (key){
+    selectedKey = key;
+    const p = byKey[key];
+    const g = groundPoint(u, v, p.pos[1]);
+    drag = { type:'move', key, vertical: verticalMode || e.shiftKey,
+             u0:u, v0:v, startY:p.pos[1], ox:p.pos[0]-g[0], oz:p.pos[2]-g[1], moved:false };
+  } else {
+    drag = { type:'view', lu:u, lv:v, u0:u, v0:v, moved:false };
+  }
+  canvas.classList.add('grabbing');
+  updateUI(); requestDraw();
+});
+
+canvas.addEventListener('pointermove', e => {
+  const [u,v] = pt(e);
+
+  if (!ptrs.has(e.pointerId)){
+    if (!drag && e.pointerType === 'mouse') canvas.style.cursor = pickPiece(u,v) ? 'pointer' : 'grab';
+    return;
+  }
+  ptrs.set(e.pointerId, [u,v]);
+
+  if (ptrs.size >= 2){
+    if (!drag || drag.type !== 'pinch'){ drag = { type:'pinch', ...twoPointerState() }; return; }
+    const s = twoPointerState();
+    if (drag.dist > 0) zoom = clamp(zoom * (s.dist / drag.dist), 0.5, 2.5);
+    yaw += angDiff(s.ang - drag.ang) + (s.mid[0] - drag.mid[0]) * 0.008;
+    pitch = clamp(pitch + (s.mid[1] - drag.mid[1]) * 0.006, 0.2, 1.4);
+    Object.assign(drag, s);
+    updateUI(); requestDraw();
+    return;
+  }
+
+  if (!drag || drag.type === 'pinch') return;
+
+  if (drag.type === 'view'){
+    if (Math.hypot(u-drag.u0, v-drag.v0) > 6) drag.moved = true;
+    yaw += (u - drag.lu) * 0.01;
+    pitch = clamp(pitch + (v - drag.lv) * 0.006, 0.2, 1.4);
+    drag.lu = u; drag.lv = v;
+  } else if (drag.type === 'move'){
+    if (Math.hypot(u-drag.u0, v-drag.v0) > 6) drag.moved = true;
+    if (drag.moved){
+      const p = byKey[drag.key];
+      if (drag.vertical){
+        const A = axes();
+        const df = ((u-drag.u0)*A.ey[0] + (v-drag.v0)*A.ey[1]) / (A.ey[0]**2 + A.ey[1]**2);
+        const ty = clamp(Math.round(drag.startY + df), 0, HMAX-1);
+        moveBy(p, [0, ty - p.pos[1], 0]);
+      } else {
+        const g = groundPoint(u, v, p.pos[1]);
+        const tx = Math.round(g[0] + drag.ox);
+        const tz = Math.round(g[1] + drag.oz);
+        moveBy(p, [tx - p.pos[0], 0, tz - p.pos[2]]);
+      }
+    }
+  }
+  updateUI(); requestDraw();
+});
+
+function onPointerEnd(e){
+  if (!ptrs.has(e.pointerId)) return;
+  ptrs.delete(e.pointerId);
+
+  if (drag && drag.type === 'pinch'){
+    if (ptrs.size === 1){
+      const [ru, rv] = [...ptrs.values()][0];
+      drag = { type:'view', lu:ru, lv:rv, u0:ru, v0:rv, moved:true };
+    } else if (ptrs.size === 0){
+      drag = null;
+    }
+  } else if (ptrs.size === 0 && drag){
+    if (drag.type === 'view' && !drag.moved) selectedKey = null;
+    if (drag.type === 'move' && !drag.moved) lastTap = { key:drag.key, t:performance.now() };
+    drag = null;
+  }
+  canvas.classList.toggle('grabbing', ptrs.size > 0);
+  updateUI(); requestDraw();
+}
+canvas.addEventListener('pointerup', onPointerEnd);
+canvas.addEventListener('pointercancel', onPointerEnd);
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('touchmove', e => e.preventDefault(), { passive:false });
+['gesturestart','gesturechange','gestureend'].forEach(t =>
+  document.addEventListener(t, e => e.preventDefault(), { passive:false }));
+
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  zoom = clamp(zoom * (e.deltaY < 0 ? 1.08 : 1/1.08), 0.5, 2.5);
+  requestDraw();
+}, { passive:false });
+
+/* ============ 按鈕與鍵盤 ============ */
+function msg(t){
+  const el = document.getElementById('msg');
+  el.textContent = t;
+  clearTimeout(msg.timer);
+  msg.timer = setTimeout(() => el.textContent = '', 2500);
+}
+
+function act(name){
+  if (name.startsWith('rot')){
+    if (!selectedKey) return msg('請先選取一個零件');
+    const ax = name.slice(4);
+    msg(rotatePiece(byKey[selectedKey], ax) ? '已旋轉零件' : '旋轉後會碰撞或超出範圍，已取消');
+  } else if (name === 'up' || name === 'down'){
+    if (!selectedKey) return msg('請先選取一個零件');
+    const ok = moveBy(byKey[selectedKey], [0, name === 'up' ? 1 : -1, 0]);
+    if (!ok) msg('無法移動（超出範圍或碰撞）');
+  }
+  updateUI(); requestDraw();
+}
+
+function viewAct(a){
+  if (a === 'left')  yaw -= Math.PI/2;
+  if (a === 'right') yaw += Math.PI/2;
+  if (a === 'tiltUp')   pitch = clamp(pitch + 0.2, 0.2, 1.4);
+  if (a === 'tiltDown') pitch = clamp(pitch - 0.2, 0.2, 1.4);
+  if (a === 'zoomIn')   zoom = clamp(zoom*1.2, 0.5, 2.5);
+  if (a === 'zoomOut')  zoom = clamp(zoom/1.2, 0.5, 2.5);
+  if (a === 'iso'){ yaw = Math.PI/4; pitch = ISO_PITCH; zoom = 1; }
+  requestDraw();
+}
+
+function cycleSelect(d){
+  const keys = PIECES.map(p => p.key);
+  let i = keys.indexOf(selectedKey);
+  i = i < 0 ? 0 : (i + d + keys.length) % keys.length;
+  selectedKey = keys[i];
+  updateUI(); requestDraw();
+}
+
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  const k = e.key.toLowerCase();
+  if (e.key === 'ArrowLeft')       yaw -= 0.2;
+  else if (e.key === 'ArrowRight') yaw += 0.2;
+  else if (e.key === 'ArrowUp')    pitch = clamp(pitch + 0.1, 0.2, 1.4);
+  else if (e.key === 'ArrowDown')  pitch = clamp(pitch - 0.1, 0.2, 1.4);
+  else if (k === 'r') return act('rot-y');
+  else if (k === 'x') return act('rot-x');
+  else if (k === 'z') return act('rot-z');
+  else if (k === 'e') return act('up');
+  else if (k === 'q') return act('down');
+  else if (e.key === 'Tab'){ e.preventDefault(); return cycleSelect(e.shiftKey ? -1 : 1); }
+  else if (e.key === 'Escape'){ selectedKey = null; }
+  else return;
+  e.preventDefault();
+  updateUI(); requestDraw();
+});
+
+document.querySelectorAll('[data-act]').forEach(b => b.onclick = () => act(b.dataset.act));
+document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => viewAct(b.dataset.view));
+
+document.getElementById('btnMode').onclick = e => {
+  verticalMode = !verticalMode;
+  e.target.textContent = verticalMode ? '拖曳模式：垂直（上下移動）' : '拖曳模式：平面（左右前後）';
+};
+document.getElementById('btnReset').onclick = () => {
+  resetPieces(); clearHint(); updateUI(); requestDraw(); msg('已重置所有零件');
+};
+document.getElementById('btnGuide').onclick = e => {
+  showGuide = !showGuide;
+  e.target.textContent = showGuide ? '隱藏目標框' : '顯示目標框';
+  requestDraw();
+};
+
+/* ============ 提示 ============ */
+function cellSetOf(cells){ return new Set(cells.map(keyOf)); }
+
+function pieceMatches(key, sol){
+  const s = cellSetOf(sol[key]);
+  const w = worldCells(byKey[key]);
+  return w.length === s.size && w.every(c => s.has(keyOf(c)));
+}
+
+function clearHint(){
+  hint = null;
+  document.getElementById('hintInfo').textContent = '';
+  requestDraw();
+}
+
+function giveHint(){
+  if (!solutions.length){ msg('目前沒有可用的提示'); return; }
+
+  let bestScore = -1, cands = [];
+  for (const sol of solutions){
+    let score = 0;
+    for (const d of PIECES) if (pieceMatches(d.key, sol)) score++;
+    if (score > bestScore){ bestScore = score; cands = [sol]; }
+    else if (score === bestScore) cands.push(sol);
+  }
+  if (bestScore === PIECES.length){ msg('所有零件都已在正確位置！'); return; }
+
+  const sol = cands[rand(cands.length)];
+  const wrong = PIECES.filter(d => !pieceMatches(d.key, sol)).map(d => d.key);
+  const key = wrong[rand(wrong.length)];
+  hint = { key, cells: sol[key].map(v => v.slice()) };
+
+  document.getElementById('hintInfo').textContent =
+    `提示：淡色虛線框標出「${byKey[key].name}」的正確位置。放對後提示會自動消失。`;
+  selectedKey = key;
+  updateUI(); requestDraw();
+}
+
+document.getElementById('btnHint').onclick = giveHint;
+document.getElementById('btnClearHint').onclick = () => { clearHint(); msg('已清除提示'); };
+
+/* ============ 旋轉群與形狀正規化 ============ */
+const ROTS = (() => {
+  const perms = [[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]];
+  const list = [];
+  for (const p of perms){
+    let inv = 0;
+    for (let i=0;i<3;i++) for (let j=i+1;j<3;j++) if (p[i] > p[j]) inv++;
+    const sp = inv % 2 ? -1 : 1;
+    for (let m=0;m<8;m++){
+      const s = [m&1 ? -1 : 1, m&2 ? -1 : 1, m&4 ? -1 : 1];
+      if (sp*s[0]*s[1]*s[2] !== 1) continue;
+      list.push(v => [s[0]*v[p[0]], s[1]*v[p[1]], s[2]*v[p[2]]]);
+    }
+  }
+  return list;
+})();
+
+function orientationsOf(cells){
+  const seen = new Map();
+  for (const R of ROTS){
+    let c = cells.map(v => R(v));
+    const mn = minOf(c);
+    c = c.map(v => [v[0]-mn[0], v[1]-mn[1], v[2]-mn[2]]);
+    const k = c.map(v => keyOf(v)).sort().join(';');
+    if (!seen.has(k)) seen.set(k, c);
+  }
+  return [...seen.values()];
+}
+const ORI = {};
+PIECES.forEach(p => ORI[p.key] = orientationsOf(p.local));
+
+function canonical(sol){
+  let best = null;
+  for (const R of ROTS){
+    const rotated = {}, all = [];
+    for (const d of PIECES){
+      const rc = sol[d.key].map(v => R(v));
+      rotated[d.key] = rc;
+      rc.forEach(v => all.push(v));
+    }
+    const mn = minOf(all);
+    const s = PIECES.map(d =>
+      rotated[d.key].map(v => keyOf([v[0]-mn[0], v[1]-mn[1], v[2]-mn[2]])).sort().join(';')
+    ).join('|');
+    if (best === null || s < best) best = s;
+  }
+  return best;
+}
+
+/* ============ 解法搜尋 ============ */
+function enumerateSolutions(cells){
+  const tset = new Set(cells.map(keyOf));
+  const order = cells.slice().sort((a,b) => a[0]-b[0] || a[1]-b[1] || a[2]-b[2]);
+  const occ = new Set();
+  const placed = {};
+  const raw = [];
+  const LIMIT = 8000;
+
+  function dfs(){
+    if (raw.length >= LIMIT) return;
+    let t = null;
+    for (const c of order) if (!occ.has(keyOf(c))) { t = c; break; }
+    if (!t){
+      const snap = {};
+      for (const k in placed) snap[k] = placed[k].map(v => v.slice());
+      raw.push(snap);
+      return;
+    }
+    for (const p of PIECES){
+      if (placed[p.key]) continue;
+      for (const o of ORI[p.key]){
+        for (const c of o){
+          const d = [t[0]-c[0], t[1]-c[1], t[2]-c[2]];
+          const cs = o.map(v => add(v, d));
+          if (!cs.every(v => tset.has(keyOf(v)) && !occ.has(keyOf(v)))) continue;
+          cs.forEach(v => occ.add(keyOf(v)));
+          placed[p.key] = cs;
+          dfs();
+          cs.forEach(v => occ.delete(keyOf(v)));
+          delete placed[p.key];
+          if (raw.length >= LIMIT) return;
+        }
+      }
+    }
+  }
+  dfs();
+
+  const seen = new Set(), uniq = [];
+  for (const sol of raw){
+    const k = canonical(sol);
+    if (!seen.has(k)){ seen.add(k); uniq.push(sol); }
+  }
+  return { uniq, capped: raw.length >= LIMIT };
+}
+
+function randomShape(){
+  for (let att=0; att<2000; att++){
+    const occ = new Set();
+    const cellsOf = {};
+    let ok = true;
+    for (const key of shuffle(PIECES.map(p => p.key))){
+      let done = false;
+      for (let t=0; t<80 && !done; t++){
+        const o = ORI[key][rand(ORI[key].length)];
+        const dx = rand(4), dy = rand(4), dz = rand(4);
+        const cs = o.map(v => [v[0]+dx, v[1]+dy, v[2]+dz]);
+        if (cs.every(v => v[0]<4 && v[1]<4 && v[2]<4 && !occ.has(keyOf(v)))){
+          cs.forEach(v => occ.add(keyOf(v)));
+          cellsOf[key] = cs;
+          done = true;
+        }
+      }
+      if (!done){ ok = false; break; }
+    }
+    if (ok){
+      const all = Object.values(cellsOf).flat();
+      const mn = minOf(all);
+      return all.map(v => [v[0]-mn[0], v[1]-mn[1], v[2]-mn[2]]);
+    }
+  }
+  return null;
+}
+
+function setTarget(kind){
+  let cells, name;
+  if (kind === 'random'){
+    const shape = randomShape();
+    if (!shape){ msg('隨機形狀產生失敗，請再按一次'); return; }
+    cells = shape.map(v => add(v, GUIDE));
+    name = '隨機挑戰形狀';
+  } else {
+    cells = [];
+    for (let x=0;x<3;x++) for (let y=0;y<3;y++) for (let z=0;z<3;z++) cells.push(add([x,y,z], GUIDE));
+    name = '3 × 3 × 3 正立方體';
+    kind = 'cube';
+  }
+  document.getElementById('targetSel').value = kind;
+
+  target = cells;
+  targetSet = new Set(cells.map(keyOf));
+  targetName = name;
+  const res = enumerateSolutions(cells);
+  solutions = res.uniq;
+  solCapped = res.capped;
+  solIdx = -1;
+  hint = null;
+  document.getElementById('hintInfo').textContent = '';
+  resetPieces();
+  updateUI(); requestDraw();
+  msg(`新目標：${name}，共 ${solutions.length} 種解法`);
+}
+
+function applySolution(i){
+  const n = solutions.length;
+  if (!n) return;
+  solIdx = ((i % n) + n) % n;
+  const sol = solutions[solIdx];
+  PIECES.forEach(d => setCells(byKey[d.key], sol[d.key].map(v => v.slice())));
+  selectedKey = null;
+  clearHint();
+  msg(`顯示第 ${solIdx+1} / ${n} 種解法`);
+  updateUI(); requestDraw();
+}
+
+/* ============ 介面更新 ============ */
+function updateUI(){
+  document.querySelectorAll('#pieceList button').forEach(b =>
+    b.classList.toggle('sel', b.dataset.key === selectedKey));
+
+  if (hint && pieceMatches(hint.key, { [hint.key]: hint.cells })){
+    hint = null;
+    document.getElementById('hintInfo').textContent = '';
+    msg('很好！這一塊已放對');
+  }
+
+  const cov = coveredCount();
+  const done = cov === target.length && target.length > 0;
+  const st = document.getElementById('status');
+  st.textContent = `目標格已覆蓋：${cov} / ${target.length}`;
+  st.style.color = done ? '#1e8e3e' : '#222';
+  document.getElementById('banner').style.display = done ? 'block' : 'none';
+
+  document.getElementById('selInfo').textContent =
+    selectedKey ? `已選取：${byKey[selectedKey].name}` : '（未選取零件）';
+  document.getElementById('targetInfo').textContent = `目前目標：${targetName}`;
+
+  const n = solutions.length;
+  let t = n ? `共 ${n} 種不同解法（已扣除整體旋轉）` : '';
+  if (solCapped) t += '；解法數量很多，僅列出部分';
+  if (n && solIdx >= 0) t += `　｜　目前顯示第 ${solIdx+1} 種`;
+  document.getElementById('solInfo').textContent = t;
+}
+
+function buildList(){
+  const box = document.getElementById('pieceList');
+  box.innerHTML = '';
+  pieces.forEach(p => {
+    const b = document.createElement('button');
+    b.dataset.key = p.key;
+    const sw = document.createElement('span');
+    sw.className = 'swatch'; sw.style.background = p.color;
+    b.appendChild(sw);
+    b.appendChild(document.createTextNode(p.name));
+    b.onclick = () => { selectedKey = p.key; updateUI(); requestDraw(); };
+    box.appendChild(b);
+  });
+}
+
+/* ============ 啟動 ============ */
+resetPieces();
+buildList();
+resize();
+
+document.getElementById('targetSel').onchange = e => setTarget(e.target.value);
+document.getElementById('btnNewShape').onclick = () => setTarget('random');
+document.getElementById('btnPrevSol').onclick = () => {
+  if (!solutions.length) return;
+  applySolution(solIdx <= 0 ? solutions.length - 1 : solIdx - 1);
+};
+document.getElementById('btnNextSol').onclick = () => {
+  if (!solutions.length) return;
+  applySolution(solIdx + 1);
+};
+
+setTarget('cube');
+</script>
+</body>
+</html>
+
+							<script>
+                            	
+							</script>
+                        </body>
+                        </html>
+                    
